@@ -1,0 +1,4 @@
+order_id,customer_id,product,amount,order_date
+2001,301,Laptop,61000.00,2026-12-07
+2002,302,  headphones ,3200.00,2026-12-07
+2003,303,Monitor,14100.00,2026-12-08
