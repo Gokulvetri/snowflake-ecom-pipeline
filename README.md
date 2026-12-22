@@ -113,7 +113,7 @@ DAG: `airflow/ecom_pipeline.py` (triggered manually)
 
 1. `upload_to_s3`: uploads the orders CSV to S3
 2. `wait_for_snowpipe`: sensor that checks COPY_HISTORY until the file is loaded
-3. `transform`: moves new rows from the stream to CLEAN and rebuilds MART
+3. `transform`: merges new stream rows into CLEAN by order_id and rebuilds MART
 4. `quality_check`: fails the run on null IDs, duplicate IDs or invalid amounts in CLEAN
 
 Setup: AWS credentials via `aws configure`, and a Snowflake key-pair connection named `ecom` in `~/.snowflake/connections.toml`. Suspend the `refresh_pipeline` task so only Airflow transforms the data.

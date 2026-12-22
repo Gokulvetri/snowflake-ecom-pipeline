@@ -40,12 +40,21 @@ def ecom_pipeline():
         with snowflake.connector.connect(connection_name="ecom") as conn:
             cur = conn.cursor()
             cur.execute("""
-                INSERT INTO ecom_db.clean.orders
-                SELECT order_id, customer_id, UPPER(TRIM(product)), amount, order_date
-                FROM ecom_db.raw.orders_stream
-                WHERE order_id IS NOT NULL AND amount > 0
+                MERGE INTO ecom_db.clean.orders t
+                USING (
+                    SELECT order_id, customer_id, UPPER(TRIM(product)) AS product, amount, order_date
+                    FROM ecom_db.raw.orders_stream
+                    WHERE order_id IS NOT NULL AND amount > 0
+                    QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY order_date DESC) = 1
+                ) s
+                ON t.order_id = s.order_id
+                WHEN MATCHED THEN UPDATE SET
+                    customer_id = s.customer_id, product = s.product,
+                    amount = s.amount, order_date = s.order_date
+                WHEN NOT MATCHED THEN INSERT (order_id, customer_id, product, amount, order_date)
+                    VALUES (s.order_id, s.customer_id, s.product, s.amount, s.order_date)
             """)
-            print(f"Rows added to CLEAN: {cur.rowcount}")
+            print(f"Rows merged into CLEAN: {cur.rowcount}")
             cur.execute("""
                 INSERT OVERWRITE INTO ecom_db.mart.daily_revenue
                 SELECT order_date, SUM(amount)
