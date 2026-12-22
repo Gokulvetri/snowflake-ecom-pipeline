@@ -117,3 +117,22 @@ DAG: `airflow/ecom_pipeline.py` (triggered manually)
 4. `quality_check`: fails the run on null IDs, duplicate IDs or invalid amounts in CLEAN
 
 Setup: AWS credentials via `aws configure`, and a Snowflake key-pair connection named `ecom` in `~/.snowflake/connections.toml`. Suspend the `refresh_pipeline` task so only Airflow transforms the data.
+
+## Data flow
+
+`S3 -> Snowpipe -> RAW -> stream -> CLEAN -> MART -> quality check`
+
+This is an ELT pipeline: data is loaded first and transformed inside Snowflake.
+
+| Layer | Contents |
+|---|---|
+| RAW | Data as it arrived, duplicates included |
+| CLEAN | Trimmed, upper-cased, valid rows merged by order_id |
+| MART | Daily revenue for reporting |
+
+Re-uploading the same order IDs does not create duplicates in CLEAN.
+
+## Known limitations
+
+- The quality check runs after CLEAN and MART are updated, so it reports bad data but does not block it.
+- The DAG is triggered manually and uploads one local file.
